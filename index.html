@@ -501,7 +501,7 @@
       const { data: nData, error: nErr } = await db.from('news').select('*').order('created_at', { ascending: false });
 
       if (sErr || nErr) {
-        showToast('تأكد من تشغيل كود الجداول في SQL Editor أولاً');
+        showToast('خطأ: ' + (sErr?.message || nErr?.message));
         return;
       }
 
