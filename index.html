@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>خدمات ميت الحوفيين</title>
+  <meta name="theme-color" content="#0f4c45" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <!-- مكتبة Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -223,18 +224,18 @@
   <main class="container">
     <div class="search-box" id="globalSearchWrap">
       <span>🔍</span>
-      <input type="text" id="searchInput" placeholder="محتاج إيه؟ دكتور، سوبر ماركت، ديليفري..." oninput="handleSearch()" />
+      <input type="text" id="searchInput" placeholder="محتاج إيه؟ دكتور، صنايعي، سوبر ماركت..." oninput="handleSearch()" />
     </div>
 
     <!-- HOME VIEW -->
     <section id="view-home" class="view active">
       <div class="action-stack">
-        <button class="btn-action" onclick="showToast('افتح القائمة في متصفحك واختر إضافة للشاشة الرئيسية 📲')">📲 ثبت التطبيق</button>
-        <button class="btn-action primary" onclick="showToast('سيتم تفعيل الإشعارات بعد الرفع على Vercel 🔔')">🔔 فعّل الإشعارات</button>
+        <button class="btn-action" id="installBtn" onclick="installApp()">📲 ثبت التطبيق</button>
+        <button class="btn-action primary" id="notifBtn" onclick="enableNotifications()">🔔 فعّل الإشعارات</button>
       </div>
 
       <div class="ios-hint">
-        على الآيفون: اضغط زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».
+        على الآيفون: اضغط زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من هناك.
       </div>
 
       <div class="section-title">
@@ -337,7 +338,7 @@
       <form id="serviceForm" onsubmit="submitService(event)">
         <div class="form-group">
           <label>اسم الخدمة / المحل / الدكتور</label>
-          <input type="text" id="sName" required placeholder="مثال: سوبر ماركت فلان" />
+          <input type="text" id="sName" required placeholder="مثال: أبو علي للسباكة" />
         </div>
         <div class="form-group">
           <label>القسم</label>
@@ -346,15 +347,16 @@
             <option>صيدليات</option>
             <option>بقالة وسوبر ماركت</option>
             <option>ديليفري وتوصيل</option>
-            <option>توك توك</option>
             <option>صنايعية</option>
+            <option>مهن مختلفة</option>
+            <option>توك توك</option>
             <option>مطاعم</option>
             <option>طوارئ</option>
           </select>
         </div>
         <div class="form-group">
           <label>التخصص / نوع الخدمة</label>
-          <input type="text" id="sSub" required placeholder="مثال: توصيل طلبات، باطنة، سباك" />
+          <input type="text" id="sSub" required placeholder="مثال: سباك، كهربائي، محامي، مدرس" />
         </div>
         <div class="form-group">
           <label>رقم التليفون</label>
@@ -401,8 +403,9 @@
       { id: 'صيدليات', icon: '💊' },
       { id: 'بقالة وسوبر ماركت', icon: '🛒' },
       { id: 'ديليفري وتوصيل', icon: '🛵' },
-      { id: 'توك توك', icon: '🛺' },
       { id: 'صنايعية', icon: '🛠️' },
+      { id: 'مهن مختلفة', icon: '💼' },
+      { id: 'توك توك', icon: '🛺' },
       { id: 'مطاعم', icon: '🍔' },
       { id: 'طوارئ', icon: '🚑' }
     ];
@@ -411,12 +414,71 @@
     let allNews = [];
     let activeCategory = 'الكل';
     let isAdminLoggedIn = false;
+    let deferredPrompt = null;
+
+    // 1. تثبيت التطبيق على الموبايل/الكمبيوتر (PWA)
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    async function installApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          showToast('تم تثبيت التطبيق على جهازك بنجاح 📲');
+        }
+        deferredPrompt = null;
+      } else {
+        showToast('من قائمة المتصفح (⋮) اختر «إضافة إلى الشاشة الرئيسية» 📲');
+      }
+    }
+
+    // 2. تفعيل الإشعارات
+    async function enableNotifications() {
+      if (!('Notification' in window)) {
+        showToast('متصفحك لا يدعم الإشعارات');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        document.getElementById('notifBtn').innerText = '✅ الإشعارات مفعلة';
+        showToast('تم تفعيل الإشعارات! أي خبر جديد هيوصلك فوراً 🔔');
+        new Notification('خدمات ميت الحوفيين', {
+          body: 'تم تفعيل الإشعارات بنجاح. ستصلك أخبار القرية المهمة هنا!'
+        });
+      } else {
+        showToast('تم رفض إذن الإشعارات');
+      }
+    }
+
+    // تحديث شكل زر الإشعارات لو كانت مفعلة مسبقاً
+    if ('Notification' in window && Notification.permission === 'granted') {
+      document.getElementById('notifBtn').innerText = '✅ الإشعارات مفعلة';
+    }
+
+    // 3. الاستماع اللحظي للأخبار الجديدة المنشورة (Supabase Realtime)
+    db.channel('news-channel')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'news' }, (payload) => {
+        if (payload.new && payload.new.status === 'approved') {
+          loadData();
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('خبر جديد في ميت الحوفيين 📢', {
+              body: `${payload.new.title} - ${payload.new.body}`
+            });
+          } else {
+            showToast(`خبر جديد: ${payload.new.title} 📢`);
+          }
+        }
+      })
+      .subscribe();
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.innerText = msg;
       t.style.display = 'block';
-      setTimeout(() => t.style.display = 'none', 2800);
+      setTimeout(() => t.style.display = 'none', 3200);
     }
 
     function toggleDark() {
@@ -574,7 +636,7 @@
           <h3>${n.title}</h3>
           <p class="card-desc">${n.body}</p>
           <div class="action-stack" style="margin-bottom:0;">
-            <button class="btn-action primary" onclick="updateNewsStatus(${n.id}, 'approved')">✅ نشر للجميع</button>
+            <button class="btn-action primary" onclick="updateNewsStatus(${n.id}, 'approved')">✅ نشر وإرسال إشعار</button>
             <button class="btn-action" style="color:var(--danger);" onclick="deleteNews(${n.id})">🗑️ حذف</button>
           </div>
         </div>
@@ -593,7 +655,7 @@
     }
     async function updateNewsStatus(id, status) {
       await db.from('news').update({ status }).eq('id', id);
-      showToast('تم نشر الخبر للجميع ✅');
+      showToast('تم نشر الخبر وإرسال إشعار للجميع ✅🔔');
       loadData();
     }
     async function deleteNews(id) {
