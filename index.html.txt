@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>خدمات ميت الحوفيين</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- مكتبة Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #0f4c45;
+      --primary-light: #176b61;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1a2421;
+      --muted: #5c6b66;
+      --border: #e1e8e5;
+      --accent: #25d366;
+      --danger: #d9534f;
+      --badge-bg: #eaf2f0;
+    }
+
+    body.dark {
+      --primary: #145e55;
+      --primary-light: #1b7d71;
+      --bg: #0f1715;
+      --card: #182320;
+      --text: #eaf0ee;
+      --muted: #9eb0aa;
+      --border: #263632;
+      --badge-bg: #22332f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 90px;
+      position: relative;
+      transition: background 0.25s, color 0.25s;
+      box-shadow: 0 0 25px rgba(0,0,0,0.08);
+    }
+
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 16px 22px;
+      border-bottom-left-radius: 22px;
+      border-bottom-right-radius: 22px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.35rem; font-weight: 800; }
+    .header p { font-size: 0.82rem; opacity: 0.9; }
+    .icon-btn {
+      background: rgba(255,255,255,0.16); border: none; color: #fff;
+      width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+      font-size: 1.1rem; display: flex; align-items: center; justify-content: center;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,0.15); padding: 2px 10px;
+      border-radius: 20px; font-size: 0.72rem; margin-top: 8px;
+    }
+    .status-dot { width: 8px; height: 8px; background: #4ade80; border-radius: 50%; }
+
+    .container { padding: 14px; }
+
+    .search-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 14px;
+      display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+    }
+    .search-box input {
+      border: none; background: transparent; color: var(--text);
+      width: 100%; font-size: 0.92rem; outline: none;
+    }
+
+    .action-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .btn-action {
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      font-weight: 700; font-size: 0.82rem; cursor: pointer;
+      background: var(--card); color: var(--text);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-action.primary { background: var(--primary); color: #fff; border: none; }
+
+    .ios-hint {
+      font-size: 0.75rem; color: var(--muted); background: var(--card);
+      border: 1px dashed var(--border); padding: 8px 12px;
+      border-radius: 10px; margin-bottom: 14px; line-height: 1.5;
+    }
+
+    .section-title { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; }
+    .section-title h2 { font-size: 1.05rem; font-weight: 800; }
+    .section-title span { font-size: 0.8rem; color: var(--primary-light); font-weight: 700; cursor: pointer; }
+
+    .categories { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .categories::-webkit-scrollbar { display: none; }
+    .cat-item { min-width: 78px; text-align: center; cursor: pointer; }
+    .cat-icon {
+      width: 58px; height: 58px; margin: 0 auto 5px; border-radius: 50%;
+      background: var(--card); border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 1.45rem;
+    }
+    .cat-item.active .cat-icon { border-color: var(--primary); background: var(--badge-bg); }
+    .cat-item p { font-size: 0.73rem; font-weight: 700; line-height: 1.25; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 6px 14px; border-radius: 20px; background: var(--card);
+      border: 1px solid var(--border); font-size: 0.8rem; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px; }
+    .card h3 { font-size: 1rem; font-weight: 800; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .badge {
+      background: var(--badge-bg); color: var(--primary-light);
+      padding: 2px 9px; border-radius: 12px; font-size: 0.72rem; font-weight: 700;
+    }
+    .card-desc { font-size: 0.84rem; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+    .card-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .btn-sm {
+      padding: 8px 6px; border-radius: 10px; border: none; font-size: 0.78rem;
+      font-weight: 700; cursor: pointer; text-decoration: none;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .btn-call { background: var(--primary); color: #fff; }
+    .btn-wa { background: var(--accent); color: #fff; }
+    .btn-map { background: var(--badge-bg); color: var(--text); }
+
+    .add-banner {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; justify-content: space-between; align-items: center;
+      margin: 14px 0; cursor: pointer;
+    }
+
+    .news-tag {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 8px; margin-bottom: 6px;
+      background: #fee2e2; color: #b91c1c;
+    }
+    .news-tag.info { background: #e0f2fe; color: #0369a1; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; background: var(--card);
+      border-top: 1px solid var(--border); display: flex;
+      justify-content: space-around; align-items: center; padding: 8px 6px 12px; z-index: 30;
+    }
+    .nav-item {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 0.72rem; font-weight: 700; display: flex;
+      flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary-light); }
+    .nav-item .ico { font-size: 1.25rem; }
+
+    .fab-add {
+      width: 52px; height: 52px; border-radius: 50%; background: var(--primary);
+      color: #fff; border: 4px solid var(--bg); font-size: 1.6rem;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: -26px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      z-index: 50; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 480px;
+      border-top-left-radius: 22px; border-top-right-radius: 22px;
+      padding: 18px; max-height: 85vh; overflow-y: auto;
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.88rem;
+    }
+
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+      background: #1a2421; color: #fff; padding: 8px 16px;
+      border-radius: 20px; font-size: 0.82rem; z-index: 100; display: none; text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <header class="header">
+    <div class="header-top">
+      <div>
+        <h1>خدمات ميت الحوفيين</h1>
+        <p>كل خدمات القرية في مكان واحد</p>
+        <div class="status-pill"><span class="status-dot"></span> متصل بقاعدة البيانات</div>
+      </div>
+      <button class="icon-btn" onclick="toggleDark()" title="الوضع الليلي" id="darkBtn">🌙</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="search-box" id="globalSearchWrap">
+      <span>🔍</span>
+      <input type="text" id="searchInput" placeholder="محتاج إيه؟ دكتور، سوبر ماركت، ديليفري..." oninput="handleSearch()" />
+    </div>
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+      <div class="action-stack">
+        <button class="btn-action" onclick="showToast('افتح القائمة في متصفحك واختر إضافة للشاشة الرئيسية 📲')">📲 ثبت التطبيق</button>
+        <button class="btn-action primary" onclick="showToast('سيتم تفعيل الإشعارات بعد الرفع على Vercel 🔔')">🔔 فعّل الإشعارات</button>
+      </div>
+
+      <div class="ios-hint">
+        على الآيفون: اضغط زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».
+      </div>
+
+      <div class="section-title">
+        <h2>الأقسام</h2>
+        <span onclick="switchView('explore')">عرض الكل</span>
+      </div>
+      <div class="categories" id="homeCats"></div>
+
+      <div class="add-banner" onclick="openModal('service')">
+        <div>
+          <h3>ضيف منشأتك أو شغلك</h3>
+          <p style="font-size:0.8rem;color:var(--muted);">ضيفها في دقيقة وخلي أهل القرية يوصلولك</p>
+        </div>
+        <span style="font-size:1.8rem;">🏪</span>
+      </div>
+
+      <div class="section-title">
+        <h2>آخر أخبار القرية</h2>
+        <span onclick="switchView('news')">كل الأخبار</span>
+      </div>
+      <div id="homeNews">جاري التحميل...</div>
+    </section>
+
+    <!-- EXPLORE VIEW -->
+    <section id="view-explore" class="view">
+      <div class="chips" id="exploreChips"></div>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:10px;" id="resultsCount"></p>
+      <div id="servicesList">جاري التحميل...</div>
+    </section>
+
+    <!-- NEWS VIEW -->
+    <section id="view-news" class="view">
+      <div class="section-title" style="margin-top:0;">
+        <h2>أخبار ميت الحوفيين</h2>
+        <span onclick="openModal('news')">+ ابعت خبر</span>
+      </div>
+      <div id="allNewsList">جاري التحميل...</div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="view-admin" class="view">
+      <div id="adminLoginBox" class="card">
+        <h3>🔐 دخول المطور (د. محمد)</h3>
+        <p class="card-desc">اكتب كلمة مرور الإدارة لمراجعة الطلبات والأخبار.</p>
+        <div class="form-group">
+          <input type="password" id="adminPassInput" placeholder="كلمة المرور..." />
+        </div>
+        <button class="btn-action primary" style="width:100%;" onclick="loginAdmin()">دخول</button>
+      </div>
+
+      <div id="adminPanelContent" style="display:none;">
+        <div class="card" style="border-color:var(--primary);display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h3>لوحة تحكم المدير</h3>
+            <div class="badges" style="margin-top:6px;margin-bottom:0;">
+              <span class="badge" id="pendingServicesCount">0 خدمات معلقة</span>
+              <span class="badge" id="pendingNewsCount">0 أخبار معلقة</span>
+            </div>
+          </div>
+          <button class="btn-action" onclick="logoutAdmin()">خروج</button>
+        </div>
+
+        <div class="section-title"><h2>طلبات خدمات معلقة</h2></div>
+        <div id="adminServices"></div>
+
+        <div class="section-title"><h2>أخبار معلقة</h2></div>
+        <div id="adminNews"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchView('home')" id="nav-home">
+      <span class="ico">🏠</span><span>الرئيسية</span>
+    </button>
+    <button class="nav-item" onclick="switchView('explore')" id="nav-explore">
+      <span class="ico">🧭</span><span>استكشف</span>
+    </button>
+    <button class="fab-add" onclick="openModal('service')" title="إضافة">+</button>
+    <button class="nav-item" onclick="switchView('news')" id="nav-news">
+      <span class="ico">📰</span><span>الأخبار</span>
+    </button>
+    <button class="nav-item" onclick="switchView('admin')" id="nav-admin">
+      <span class="ico">🛡️</span><span>المدير</span>
+    </button>
+  </nav>
+
+  <!-- Modal -->
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 id="modalTitle">إضافة خدمة جديدة</h3>
+        <button class="icon-btn" style="background:var(--badge-bg);color:var(--text);" onclick="closeModal()">✕</button>
+      </div>
+      <div class="chips" style="margin-bottom:12px;">
+        <div class="chip active" id="tabService" onclick="switchModalTab('service')">إضافة خدمة</div>
+        <div class="chip" id="tabNews" onclick="switchModalTab('news')">إرسال خبر</div>
+      </div>
+
+      <form id="serviceForm" onsubmit="submitService(event)">
+        <div class="form-group">
+          <label>اسم الخدمة / المحل / الدكتور</label>
+          <input type="text" id="sName" required placeholder="مثال: سوبر ماركت فلان" />
+        </div>
+        <div class="form-group">
+          <label>القسم</label>
+          <select id="sCat">
+            <option>أطباء</option>
+            <option>صيدليات</option>
+            <option>بقالة وسوبر ماركت</option>
+            <option>ديليفري وتوصيل</option>
+            <option>توك توك</option>
+            <option>صنايعية</option>
+            <option>مطاعم</option>
+            <option>طوارئ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>التخصص / نوع الخدمة</label>
+          <input type="text" id="sSub" required placeholder="مثال: توصيل طلبات، باطنة، سباك" />
+        </div>
+        <div class="form-group">
+          <label>رقم التليفون</label>
+          <input type="tel" id="sPhone" required placeholder="010xxxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label>العنوان والمواعيد</label>
+          <input type="text" id="sDesc" required placeholder="مثال: بجوار المسجد الكبير - يومياً" />
+        </div>
+        <button type="submit" class="btn-action primary" style="width:100%;" id="sSubmitBtn">إرسال للمراجعة</button>
+      </form>
+
+      <form id="newsForm" style="display:none;" onsubmit="submitNews(event)">
+        <div class="form-group">
+          <label>نوع الخبر</label>
+          <select id="nType">
+            <option value="تنبيه مهم">تنبيه مهم</option>
+            <option value="أخبار القرية">أخبار القرية</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>عنوان الخبر</label>
+          <input type="text" id="nTitle" required placeholder="مثال: صيانة كهرباء غداً صباحاً" />
+        </div>
+        <div class="form-group">
+          <label>التفاصيل</label>
+          <textarea id="nBody" rows="3" required placeholder="اكتب تفاصيل الخبر..."></textarea>
+        </div>
+        <button type="submit" class="btn-action primary" style="width:100%;" id="nSubmitBtn">إرسال للمدير</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://syjyllplgpnqlxfeerfh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_a91CQv8xVOSCxMvgPO0i8Q_nma02I9P';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const ADMIN_PASSWORD = 'mit2026';
+
+    const categories = [
+      { id: 'الكل', icon: '📋' },
+      { id: 'أطباء', icon: '🩺' },
+      { id: 'صيدليات', icon: '💊' },
+      { id: 'بقالة وسوبر ماركت', icon: '🛒' },
+      { id: 'ديليفري وتوصيل', icon: '🛵' },
+      { id: 'توك توك', icon: '🛺' },
+      { id: 'صنايعية', icon: '🛠️' },
+      { id: 'مطاعم', icon: '🍔' },
+      { id: 'طوارئ', icon: '🚑' }
+    ];
+
+    let allServices = [];
+    let allNews = [];
+    let activeCategory = 'الكل';
+    let isAdminLoggedIn = false;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2800);
+    }
+
+    function toggleDark() {
+      document.body.classList.toggle('dark');
+      document.getElementById('darkBtn').innerText = document.body.classList.contains('dark') ? '☀️' : '🌙';
+    }
+
+    function switchView(view) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('view-' + view).classList.add('active');
+      document.getElementById('nav-' + view).classList.add('active');
+      document.getElementById('globalSearchWrap').style.display = (view === 'home' || view === 'explore') ? 'flex' : 'none';
+      if (view === 'admin' && isAdminLoggedIn) renderAdmin();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadData() {
+      const { data: sData, error: sErr } = await db.from('services').select('*').order('created_at', { ascending: false });
+      const { data: nData, error: nErr } = await db.from('news').select('*').order('created_at', { ascending: false });
+
+      if (sErr || nErr) {
+        showToast('تأكد من تشغيل كود الجداول في SQL Editor أولاً');
+        return;
+      }
+
+      allServices = sData || [];
+      allNews = nData || [];
+
+      renderServices();
+      renderNews();
+      if (isAdminLoggedIn) renderAdmin();
+    }
+
+    function renderCategories() {
+      document.getElementById('homeCats').innerHTML = categories.filter(c => c.id !== 'الكل').map(c => `
+        <div class="cat-item" onclick="selectCategory('${c.id}', true)">
+          <div class="cat-icon">${c.icon}</div>
+          <p>${c.id}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('exploreChips').innerHTML = categories.map(c => `
+        <div class="chip ${activeCategory === c.id ? 'active' : ''}" onclick="selectCategory('${c.id}', false)">
+          ${c.id}
+        </div>
+      `).join('');
+    }
+
+    function selectCategory(cat, goExplore) {
+      activeCategory = cat;
+      renderCategories();
+      renderServices();
+      if (goExplore) switchView('explore');
+    }
+
+    function handleSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (q && !document.getElementById('view-explore').classList.contains('active')) switchView('explore');
+      renderServices();
+    }
+
+    function renderServices() {
+      const approved = allServices.filter(s => s.status === 'approved');
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = approved.filter(s => {
+        const matchCat = activeCategory === 'الكل' || s.cat === activeCategory;
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('resultsCount').innerText = `${filtered.length} نتيجة`;
+      const list = document.getElementById('servicesList');
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">مفيش خدمات منشورة لسه في القسم ده.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(s => `
+        <div class="card">
+          <div class="card-header">
+            <h3>${s.name}</h3>
+            <span style="font-size:0.8rem;color:var(--muted);">${s.phone}</span>
+          </div>
+          <div class="badges">
+            <span class="badge">${s.cat}</span>
+            <span class="badge">${s.sub}</span>
+          </div>
+          <p class="card-desc">${s.description}</p>
+          <div class="card-actions">
+            <a class="btn-sm btn-call" href="tel:${s.phone}">📞 اتصال</a>
+            <a class="btn-sm btn-wa" href="https://wa.me/2${s.phone}" target="_blank">💬 واتساب</a>
+            <button class="btn-sm btn-map" onclick="showToast('الموقع: ميت الحوفيين')">📍 الموقع</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderNews() {
+      const approved = allNews.filter(n => n.status === 'approved');
+      const html = approved.length ? approved.map(n => `
+        <div class="card">
+          <span class="news-tag ${n.type === 'أخبار القرية' ? 'info' : ''}">${n.type}</span>
+          <h3>${n.title}</h3>
+          <p class="card-desc" style="margin-bottom:0;">${n.body}</p>
+        </div>
+      `).join('') : '<div class="card" style="text-align:center;color:var(--muted);">مفيش أخبار منشورة لسه.</div>';
+
+      document.getElementById('homeNews').innerHTML = html;
+      document.getElementById('allNewsList').innerHTML = html;
+    }
+
+    function loginAdmin() {
+      const pass = document.getElementById('adminPassInput').value;
+      if (pass === ADMIN_PASSWORD) {
+        isAdminLoggedIn = true;
+        document.getElementById('adminLoginBox').style.display = 'none';
+        document.getElementById('adminPanelContent').style.display = 'block';
+        renderAdmin();
+        showToast('أهلاً بك يا دكتور محمد 🔓');
+      } else {
+        showToast('كلمة المرور غير صحيحة ❌');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      document.getElementById('adminPassInput').value = '';
+      document.getElementById('adminLoginBox').style.display = 'block';
+      document.getElementById('adminPanelContent').style.display = 'none';
+    }
+
+    function renderAdmin() {
+      const pendingS = allServices.filter(s => s.status === 'pending');
+      const pendingN = allNews.filter(n => n.status === 'pending');
+
+      document.getElementById('pendingServicesCount').innerText = `${pendingS.length} خدمات معلقة`;
+      document.getElementById('pendingNewsCount').innerText = `${pendingN.length} أخبار معلقة`;
+
+      document.getElementById('adminServices').innerHTML = pendingS.length ? pendingS.map(s => `
+        <div class="card">
+          <h3>${s.name}</h3>
+          <div class="badges"><span class="badge">${s.cat}</span><span class="badge">${s.sub}</span></div>
+          <p class="card-desc">${s.description} • ${s.phone}</p>
+          <div class="action-stack" style="margin-bottom:0;">
+            <button class="btn-action primary" onclick="updateServiceStatus(${s.id}, 'approved')">✅ موافقة ونشر</button>
+            <button class="btn-action" style="color:var(--danger);" onclick="deleteService(${s.id})">🗑️ حذف</button>
+          </div>
+        </div>
+      `).join('') : '<div class="card" style="text-align:center;color:var(--muted);">لا توجد طلبات خدمات معلقة.</div>';
+
+      document.getElementById('adminNews').innerHTML = pendingN.length ? pendingN.map(n => `
+        <div class="card">
+          <span class="news-tag ${n.type === 'أخبار القرية' ? 'info' : ''}">${n.type}</span>
+          <h3>${n.title}</h3>
+          <p class="card-desc">${n.body}</p>
+          <div class="action-stack" style="margin-bottom:0;">
+            <button class="btn-action primary" onclick="updateNewsStatus(${n.id}, 'approved')">✅ نشر للجميع</button>
+            <button class="btn-action" style="color:var(--danger);" onclick="deleteNews(${n.id})">🗑️ حذف</button>
+          </div>
+        </div>
+      `).join('') : '<div class="card" style="text-align:center;color:var(--muted);">لا توجد أخبار معلقة.</div>';
+    }
+
+    async function updateServiceStatus(id, status) {
+      await db.from('services').update({ status }).eq('id', id);
+      showToast('تمت الموافقة ونشر الخدمة للجميع ✅');
+      loadData();
+    }
+    async function deleteService(id) {
+      await db.from('services').delete().eq('id', id);
+      showToast('تم حذف الطلب');
+      loadData();
+    }
+    async function updateNewsStatus(id, status) {
+      await db.from('news').update({ status }).eq('id', id);
+      showToast('تم نشر الخبر للجميع ✅');
+      loadData();
+    }
+    async function deleteNews(id) {
+      await db.from('news').delete().eq('id', id);
+      showToast('تم حذف الخبر');
+      loadData();
+    }
+
+    function openModal(tab) {
+      document.getElementById('modalBg').classList.add('open');
+      switchModalTab(tab);
+    }
+    function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+    function switchModalTab(tab) {
+      document.getElementById('tabService').classList.toggle('active', tab === 'service');
+      document.getElementById('tabNews').classList.toggle('active', tab === 'news');
+      document.getElementById('serviceForm').style.display = tab === 'service' ? 'block' : 'none';
+      document.getElementById('newsForm').style.display = tab === 'news' ? 'block' : 'none';
+      document.getElementById('modalTitle').innerText = tab === 'service' ? 'إضافة خدمة جديدة' : 'إرسال خبر للقرية';
+    }
+
+    async function submitService(e) {
+      e.preventDefault();
+      const btn = document.getElementById('sSubmitBtn');
+      btn.innerText = 'جاري الإرسال...';
+      btn.disabled = true;
+
+      const { error } = await db.from('services').insert([{
+        name: document.getElementById('sName').value,
+        cat: document.getElementById('sCat').value,
+        sub: document.getElementById('sSub').value,
+        phone: document.getElementById('sPhone').value,
+        description: document.getElementById('sDesc').value,
+        status: 'pending'
+      }]);
+
+      btn.innerText = 'إرسال للمراجعة';
+      btn.disabled = false;
+
+      if (error) {
+        showToast('حدث خطأ أثناء الإرسال');
+      } else {
+        e.target.reset();
+        closeModal();
+        showToast('تم الإرسال! راجعه من لوحة المدير 🛡️');
+        loadData();
+      }
+    }
+
+    async function submitNews(e) {
+      e.preventDefault();
+      const btn = document.getElementById('nSubmitBtn');
+      btn.innerText = 'جاري الإرسال...';
+      btn.disabled = true;
+
+      const { error } = await db.from('news').insert([{
+        type: document.getElementById('nType').value,
+        title: document.getElementById('nTitle').value,
+        body: document.getElementById('nBody').value,
+        status: 'pending'
+      }]);
+
+      btn.innerText = 'إرسال للمدير';
+      btn.disabled = false;
+
+      if (error) {
+        showToast('حدث خطأ أثناء الإرسال');
+      } else {
+        e.target.reset();
+        closeModal();
+        showToast('تم إرسال الخبر! راجعه من لوحة المدير 🛡️');
+        loadData();
+      }
+    }
+
+    renderCategories();
+    loadData();
+  </script>
+</body>
+</html>
